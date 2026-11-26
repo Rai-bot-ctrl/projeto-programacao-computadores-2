@@ -4,6 +4,12 @@ from typing import Optional
 from sqlmodel import Field, Relationship, SQLModel
 
 
+def _horario_local_sem_fuso(valor: datetime) -> datetime:
+    if valor.tzinfo is not None and valor.utcoffset() is not None:
+        return valor.astimezone().replace(tzinfo=None)
+    return valor
+
+
 class CategoriaPessoa(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)
     nome: str = Field(index=True, unique=True)
@@ -74,8 +80,12 @@ class Autorizacao(SQLModel, table=True):
     movimentacoes: list["Movimentacao"] = Relationship(back_populates="autorizacao")
 
     def esta_valida(self, momento: datetime | None = None) -> bool:
-        momento = momento or datetime.now()
-        return self.status == "ATIVA" and self.data_inicio <= momento <= self.data_fim
+        if self.status != "ATIVA":
+            return False
+        inicio = _horario_local_sem_fuso(self.data_inicio)
+        fim = _horario_local_sem_fuso(self.data_fim)
+        momento = _horario_local_sem_fuso(momento or datetime.now())
+        return inicio <= momento <= fim
 
     def revogar(self) -> None:
         self.status = "REVOGADA"
