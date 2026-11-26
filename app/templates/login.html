@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Login — Controle de Portaria</title>
+    <link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body class="login-page">
+    <section class="login-card">
+        <div class="login-heading">
+            <span class="brand-mark large">CP</span>
+            <p>PORTARIA</p>
+            <h1>Controle de Acesso</h1>
+        </div>
+        {% if erro %}<div class="alert error">{{ erro }}</div>{% endif %}
+        <form method="post" action="/login" class="login-form">
+            <label>Usuário do porteiro
+                <input name="login" autocomplete="username" required>
+            </label>
+            <label>Senha
+                <input type="password" name="senha" autocomplete="current-password" required>
+            </label>
+            <button type="submit">Entrar no sistema</button>
+        </form>
+        <p class="demo-note">Demonstração: usuário <strong>porteiro</strong> e senha <strong>porteiro123</strong>.</p>
+    </section>
+</body>
+</html>

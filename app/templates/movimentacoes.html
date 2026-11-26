@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Movimentações{% endblock %}
+{% block content %}
+<header class="page-header"><div><p class="eyebrow">Registro</p><h1>Movimentações</h1></div></header>
+{% if erro %}<div class="alert error">{{ erro }}</div>{% endif %}
+<section class="grid-two">
+    <div class="panel form-panel">
+        <h2>Registrar entrada ou saída</h2>
+        {% if not autorizacoes %}<div class="notice">Não há autorizações válidas neste momento. <a href="/autorizacoes">Criar autorização</a></div>{% endif %}
+        <form method="post" action="/movimentacoes">
+            <label>Autorização<select name="autorizacao_id" required {% if not autorizacoes %}disabled{% endif %}>{% for item in autorizacoes %}<option value="{{ item.id }}">{{ item.veiculo.placa }} — {{ item.pessoa.nome }}</option>{% endfor %}</select></label>
+            <label>Tipo<select name="tipo"><option value="ENTRADA">Entrada</option><option value="SAIDA">Saída</option></select></label>
+            <label>Observação<textarea name="observacao" placeholder="Opcional"></textarea></label>
+            <button type="submit" {% if not autorizacoes %}disabled{% endif %}>Registrar movimentação</button>
+        </form>
+    </div>
+    <div class="panel">
+        <div class="panel-heading"><h2>Histórico</h2></div>
+        <form class="search" method="get" action="/movimentacoes"><select name="tipo"><option value="">Todas</option><option value="ENTRADA" {{ 'selected' if tipo == 'ENTRADA' }}>Entradas</option><option value="SAIDA" {{ 'selected' if tipo == 'SAIDA' }}>Saídas</option></select><button type="submit">Filtrar</button></form>
+        <div class="table-wrap">
+            <table><thead><tr><th>Data</th><th>Tipo</th><th>Veículo</th><th>Porteiro</th></tr></thead>
+            <tbody>{% for item in movimentacoes %}<tr><td>{{ item.data_hora.strftime("%d/%m/%Y %H:%M") }}</td><td><span class="badge {{ 'in' if item.tipo == 'ENTRADA' else 'out' }}">{{ item.tipo }}</span></td><td>{{ item.autorizacao.veiculo.placa if item.autorizacao and item.autorizacao.veiculo else "-" }}</td><td>{{ item.porteiro.nome if item.porteiro else "-" }}</td></tr>{% else %}<tr><td colspan="4" class="empty">Nenhuma movimentação encontrada.</td></tr>{% endfor %}</tbody></table>
+        </div>
+    </div>
+</section>
+{% endblock %}

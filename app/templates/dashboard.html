@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Painel — Controle de Portaria{% endblock %}
+{% block content %}
+<header class="page-header">
+    <div><p class="eyebrow">Visão geral</p><h1>Painel da portaria</h1></div>
+    <span class="status"><i></i> Sistema operacional</span>
+</header>
+
+<section class="stats">
+    <article><span>Perfis cadastrados</span><strong>{{ totais.pessoas }}</strong><small>Visitantes e demais categorias</small></article>
+    <article><span>Veículos</span><strong>{{ totais.veiculos }}</strong><small>Identificados no sistema</small></article>
+    <article><span>Autorizações ativas</span><strong>{{ totais.autorizacoes }}</strong><small>Regras vigentes</small></article>
+    <article><span>Entradas registradas</span><strong>{{ totais.entradas }}</strong><small>Saídas: {{ totais.saidas }}</small></article>
+</section>
+
+<section class="panel">
+    <div class="panel-heading"><div><p class="eyebrow">Atendimento</p><h2>Movimentações recentes</h2></div><a class="button secondary" href="/movimentacoes">Ver todas</a></div>
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th>Data e hora</th><th>Tipo</th><th>Veículo</th><th>Pessoa</th><th>Porteiro</th></tr></thead>
+            <tbody>
+            {% for item in recentes %}
+                <tr>
+                    <td>{{ item.data_hora.strftime("%d/%m/%Y %H:%M") }}</td>
+                    <td><span class="badge {{ 'in' if item.tipo == 'ENTRADA' else 'out' }}">{{ item.tipo }}</span></td>
+                    <td>{{ item.autorizacao.veiculo.placa if item.autorizacao and item.autorizacao.veiculo else "-" }}</td>
+                    <td>{{ item.autorizacao.pessoa.nome if item.autorizacao and item.autorizacao.pessoa else "-" }}</td>
+                    <td>{{ item.porteiro.nome if item.porteiro else "-" }}</td>
+                </tr>
+            {% else %}
+                <tr><td colspan="5" class="empty">Nenhuma movimentação registrada.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="quick-actions">
+    <a href="/movimentacoes" class="action-card"><strong>Registrar entrada ou saída</strong><span>Usar uma autorização válida</span></a>
+    <a href="/autorizacoes" class="action-card"><strong>Criar autorização</strong><span>Vincular pessoa e veículo</span></a>
+    <a href="/pessoas" class="action-card"><strong>Cadastrar perfil</strong><span>Adicionar novo acesso</span></a>
+</section>
+{% endblock %}

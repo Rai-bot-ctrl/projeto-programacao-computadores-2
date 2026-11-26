@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Autorizações{% endblock %}
+{% block content %}
+<header class="page-header"><div><p class="eyebrow">Controle</p><h1>Autorizações de acesso</h1></div></header>
+{% if erro %}<div class="alert error">{{ erro }}</div>{% endif %}
+<section class="grid-two">
+    <div class="panel form-panel">
+        <h2>Nova autorização</h2>
+        <form method="post" action="/autorizacoes">
+            <label>Pessoa autorizada<select name="pessoa_id" required>{% for pessoa in pessoas %}<option value="{{ pessoa.id }}">{{ pessoa.nome }}</option>{% endfor %}</select></label>
+            <label>Veículo<select name="veiculo_id" required>{% for veiculo in veiculos %}<option value="{{ veiculo.id }}">{{ veiculo.placa }} — {{ veiculo.modelo }}</option>{% endfor %}</select></label>
+            <label>Destino<input name="destino" placeholder="Setor ou local" required></label>
+            <label>Motivo<textarea name="motivo" required></textarea></label>
+            <label>Início<input type="datetime-local" name="data_inicio" value="{{ agora.strftime('%Y-%m-%dT%H:%M') }}" required></label>
+            <label>Fim<input type="datetime-local" name="data_fim" value="{{ fim_sugerido.strftime('%Y-%m-%dT%H:%M') }}" required></label>
+            <button type="submit">Criar autorização</button>
+        </form>
+    </div>
+    <div class="panel">
+        <div class="panel-heading"><h2>Autorizações cadastradas</h2></div>
+        <div class="table-wrap">
+            <table><thead><tr><th>Veículo</th><th>Pessoa</th><th>Período</th><th>Status</th><th></th></tr></thead>
+            <tbody>{% for item in autorizacoes %}<tr><td><strong>{{ item.veiculo.placa }}</strong></td><td>{{ item.pessoa.nome }}</td><td>{{ item.data_inicio.strftime("%d/%m %H:%M") }} — {{ item.data_fim.strftime("%d/%m %H:%M") }}</td><td>{% if item.esta_valida(agora) %}<span class="badge in">ATIVA</span>{% else %}<span class="badge out">{{ item.status }}</span>{% endif %}</td><td>{% if item.status == "ATIVA" %}<form method="post" action="/autorizacoes/{{ item.id }}/revogar" onsubmit="return confirm('Revogar esta autorização?')"><button class="icon-button" type="submit">Revogar</button></form>{% endif %}</td></tr>{% else %}<tr><td colspan="5" class="empty">Nenhuma autorização cadastrada.</td></tr>{% endfor %}</tbody></table>
+        </div>
+    </div>
+</section>
+{% endblock %}
