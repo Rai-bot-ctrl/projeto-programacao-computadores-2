@@ -1,6 +1,6 @@
 # Sistema de Controle de Acesso da Portaria
 
-Projeto de exemplo para fins acadêmicos, desenvolvido com FastAPI, SQLModel,
+Projeto para cadastro de acesso a portaria, desenvolvido com FastAPI, SQLModel,
 SQLite, Jinja2, HTML, CSS e JavaScript.
 
 ## Requisitos
