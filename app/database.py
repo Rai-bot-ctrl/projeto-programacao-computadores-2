@@ -1,7 +1,7 @@
 from typing import Annotated
 
 from fastapi import Depends
-from sqlalchemy import event
+from sqlalchemy import event, inspect, text
 from sqlmodel import SQLModel, Session, create_engine
 
 
@@ -23,6 +23,14 @@ def configurar_sqlite(dbapi_connection, connection_record):
 
 def criar_banco_tabelas():
     SQLModel.metadata.create_all(engine)
+
+    # Atualiza bancos SQLite já existentes sem apagar os dados cadastrados.
+    colunas = {coluna["name"] for coluna in inspect(engine).get_columns("veiculo")}
+    if "institucional" not in colunas:
+        with engine.begin() as conexao:
+            conexao.execute(
+                text("ALTER TABLE veiculo ADD COLUMN institucional BOOLEAN NOT NULL DEFAULT 0")
+            )
 
 
 def get_sessao():
