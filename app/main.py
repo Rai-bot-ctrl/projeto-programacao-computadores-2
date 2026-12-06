@@ -35,17 +35,42 @@ def conferir_hash(senha: str, hash_salvo: str) -> bool:
 def semear_banco():
     from sqlmodel import Session
 
+    categorias = [
+        ("Aluno", "Pessoa matriculada no instituto."),
+        ("Professor", "Docente da instituição."),
+        ("Técnico", "Servidor técnico-administrativo da instituição."),
+        ("Terceirizado", "Profissional de empresa terceirizada."),
+        ("Visitante", "Pessoa que comparece para uma visita."),
+    ]
     with Session(engine) as session:
+        existentes = {item.nome: item for item in session.exec(select(CategoriaPessoa)).all()}
+        for nome, descricao in categorias:
+            if nome not in existentes:
+                nova_categoria = CategoriaPessoa(nome=nome, descricao=descricao)
+                session.add(nova_categoria)
+                existentes[nome] = nova_categoria
+
+        # Migra os cadastros antigos para as cinco categorias atuais,
+        # preservando as pessoas já registradas.
+        equivalencias_antigas = {
+            "Prestador de serviços": "Terceirizado",
+            "Fornecedor": "Terceirizado",
+            "Responsável": "Visitante",
+            "Representante": "Visitante",
+        }
+        session.flush()
+        for nome_antigo, nome_novo in equivalencias_antigas.items():
+            categoria_antiga = existentes.get(nome_antigo)
+            categoria_nova = existentes.get(nome_novo)
+            if categoria_antiga and categoria_nova:
+                pessoas_antigas = session.exec(
+                    select(Pessoa).where(Pessoa.categoria_id == categoria_antiga.id)
+                ).all()
+                for pessoa in pessoas_antigas:
+                    pessoa.categoria_id = categoria_nova.id
+                session.delete(categoria_antiga)
+
         if not session.exec(select(Porteiro)).first():
-            categorias = [
-                ("Visitante", "Pessoa que comparece para uma visita."),
-                ("Prestador de serviços", "Profissional que executa um serviço."),
-                ("Fornecedor", "Representante de empresa fornecedora."),
-                ("Responsável", "Responsável por pessoa vinculada à instituição."),
-                ("Representante", "Representante institucional ou empresarial."),
-            ]
-            objetos = [CategoriaPessoa(nome=n, descricao=d) for n, d in categorias]
-            session.add_all(objetos)
             session.add(
                 Porteiro(
                     nome="Porteiro Demonstrativo",
@@ -53,7 +78,7 @@ def semear_banco():
                     senha_hash=criar_hash("porteiro123"),
                 )
             )
-            session.commit()
+        session.commit()
 
 
 @asynccontextmanager
@@ -155,7 +180,11 @@ async def listar_pessoas(request: Request, session: SessionDep, busca: str = "")
     if busca:
         consulta = consulta.where(Pessoa.nome.icontains(busca) | Pessoa.documento.icontains(busca))
     pessoas = session.exec(consulta.order_by(Pessoa.nome)).all()
-    categorias = session.exec(select(CategoriaPessoa).order_by(CategoriaPessoa.nome)).all()
+    categorias = session.exec(
+        select(CategoriaPessoa)
+        .where(CategoriaPessoa.nome.in_(["Aluno", "Professor", "Técnico", "Terceirizado", "Visitante"]))
+        .order_by(CategoriaPessoa.nome)
+    ).all()
     return templates.TemplateResponse(
         request=request,
         name="pessoas.html",
@@ -218,6 +247,7 @@ async def cadastrar_veiculo(
     modelo: str = Form(...),
     cor: str = Form(...),
     responsavel_id: int = Form(...),
+    institucional: bool = Form(default=False),
 ):
     porteiro = exigir_login(request, session)
     if not porteiro:
@@ -227,9 +257,22 @@ async def cadastrar_veiculo(
         modelo=modelo.strip(),
         cor=cor.strip(),
         responsavel_id=responsavel_id,
+        institucional=institucional,
     )
     session.add(veiculo)
     session.commit()
+    return RedirectResponse(url="/veiculos", status_code=303)
+
+
+@app.post("/veiculos/{veiculo_id}/alternar-institucional")
+async def alternar_veiculo_institucional(request: Request, veiculo_id: int, session: SessionDep):
+    porteiro = exigir_login(request, session)
+    if not porteiro:
+        return RedirectResponse(url="/login", status_code=303)
+    veiculo = session.get(Veiculo, veiculo_id)
+    if veiculo:
+        veiculo.institucional = not veiculo.institucional
+        session.commit()
     return RedirectResponse(url="/veiculos", status_code=303)
 
 
@@ -251,7 +294,9 @@ async def listar_autorizacoes(request: Request, session: SessionDep, erro: str |
     if not porteiro:
         return RedirectResponse(url="/login", status_code=303)
     autorizacoes = session.exec(select(Autorizacao).order_by(Autorizacao.id.desc())).all()
-    veiculos = session.exec(select(Veiculo).order_by(Veiculo.placa)).all()
+    veiculos = session.exec(
+        select(Veiculo).where(Veiculo.institucional == True).order_by(Veiculo.placa)
+    ).all()
     pessoas = session.exec(select(Pessoa).order_by(Pessoa.nome)).all()
     return templates.TemplateResponse(
         request=request,
@@ -283,9 +328,16 @@ async def cadastrar_autorizacao(
     porteiro = exigir_login(request, session)
     if not porteiro:
         return RedirectResponse(url="/login", status_code=303)
-    if not session.get(Pessoa, pessoa_id) or not session.get(Veiculo, veiculo_id):
+    pessoa = session.get(Pessoa, pessoa_id)
+    veiculo = session.get(Veiculo, veiculo_id)
+    if not pessoa or not veiculo:
         return RedirectResponse(
             url=f"/autorizacoes?{urlencode({'erro': 'Selecione uma pessoa e um veículo cadastrados.'})}",
+            status_code=303,
+        )
+    if not veiculo.institucional:
+        return RedirectResponse(
+            url=f"/autorizacoes?{urlencode({'erro': 'Somente veículos institucionais podem receber autorização.'})}",
             status_code=303,
         )
     try:
@@ -343,7 +395,10 @@ async def listar_movimentacoes(
     movimentacoes = session.exec(consulta.order_by(Movimentacao.data_hora.desc())).all()
     agora = datetime.now()
     autorizacoes = session.exec(select(Autorizacao).where(Autorizacao.status == "ATIVA")).all()
-    autorizacoes = [item for item in autorizacoes if item.esta_valida(agora)]
+    autorizacoes = [
+        item for item in autorizacoes
+        if item.esta_valida(agora) and item.veiculo and item.veiculo.institucional
+    ]
     return templates.TemplateResponse(
         request=request,
         name="movimentacoes.html",
@@ -376,7 +431,12 @@ async def registrar_movimentacao(
             url=f"/movimentacoes?{urlencode({'erro': 'Selecione entrada ou saída.'})}",
             status_code=303,
         )
-    if not autorizacao or not autorizacao.esta_valida():
+    if (
+        not autorizacao
+        or not autorizacao.esta_valida()
+        or not autorizacao.veiculo
+        or not autorizacao.veiculo.institucional
+    ):
         return RedirectResponse(
             url=f"/movimentacoes?{urlencode({'erro': 'A autorização não está válida neste momento. Verifique o período ou crie uma nova.'})}",
             status_code=303,
