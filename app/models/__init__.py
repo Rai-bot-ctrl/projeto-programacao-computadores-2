@@ -44,6 +44,7 @@ class Veiculo(SQLModel, table=True):
     modelo: str
     cor: str
     responsavel_id: int = Field(foreign_key="pessoa.id")
+    institucional: bool = Field(default=False, index=True)
 
     responsavel: Optional["Pessoa"] = Relationship(back_populates="veiculos")
     autorizacoes: list["Autorizacao"] = Relationship(back_populates="veiculo")
