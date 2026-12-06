@@ -8,12 +8,13 @@
         <h2>Nova autorização</h2>
         <form method="post" action="/autorizacoes">
             <label>Pessoa autorizada<select name="pessoa_id" required>{% for pessoa in pessoas %}<option value="{{ pessoa.id }}">{{ pessoa.nome }}</option>{% endfor %}</select></label>
-            <label>Veículo<select name="veiculo_id" required>{% for veiculo in veiculos %}<option value="{{ veiculo.id }}">{{ veiculo.placa }} — {{ veiculo.modelo }}</option>{% endfor %}</select></label>
+            <label>Veículo<select name="veiculo_id" required {% if not veiculos %}disabled{% endif %}>{% for veiculo in veiculos %}<option value="{{ veiculo.id }}">{{ veiculo.placa }} — {{ veiculo.modelo }}</option>{% endfor %}</select></label>
+            {% if not veiculos %}<p class="empty">Não há veículos institucionais cadastrados. Cadastre um veículo e marque a opção “Veículo institucional” antes de criar uma autorização.</p>{% endif %}
             <label>Destino<input name="destino" placeholder="Setor ou local" required></label>
             <label>Motivo<textarea name="motivo" required></textarea></label>
             <label>Início<input type="datetime-local" name="data_inicio" value="{{ agora.strftime('%Y-%m-%dT%H:%M') }}" required></label>
             <label>Fim<input type="datetime-local" name="data_fim" value="{{ fim_sugerido.strftime('%Y-%m-%dT%H:%M') }}" required></label>
-            <button type="submit">Criar autorização</button>
+            <button type="submit" {% if not veiculos %}disabled{% endif %}>Criar autorização</button>
         </form>
     </div>
     <div class="panel">
