@@ -10,6 +10,7 @@
             <label>Modelo<input name="modelo" required></label>
             <label>Cor<input name="cor" required></label>
             <label>Responsável<select name="responsavel_id" required>{% for pessoa in pessoas %}<option value="{{ pessoa.id }}">{{ pessoa.nome }}</option>{% endfor %}</select></label>
+            <label class="checkbox-label"><input type="checkbox" name="institucional" value="true"> Veículo institucional</label>
             <button type="submit">Cadastrar veículo</button>
         </form>
     </div>
@@ -17,8 +18,8 @@
         <div class="panel-heading"><h2>Veículos cadastrados</h2></div>
         <form class="search" method="get" action="/veiculos"><input name="busca" value="{{ busca }}" placeholder="Buscar por placa ou modelo"><button type="submit">Buscar</button></form>
         <div class="table-wrap">
-            <table><thead><tr><th>Placa</th><th>Modelo</th><th>Responsável</th><th></th></tr></thead>
-            <tbody>{% for veiculo in veiculos %}<tr><td><strong>{{ veiculo.placa }}</strong></td><td>{{ veiculo.modelo }} · {{ veiculo.cor }}</td><td>{{ veiculo.responsavel.nome if veiculo.responsavel else "-" }}</td><td><form method="post" action="/veiculos/{{ veiculo.id }}/excluir" onsubmit="return confirm('Excluir este veículo?')"><button class="icon-button" type="submit">Excluir</button></form></td></tr>{% else %}<tr><td colspan="4" class="empty">Nenhum veículo encontrado.</td></tr>{% endfor %}</tbody></table>
+            <table><thead><tr><th>Placa</th><th>Modelo</th><th>Responsável</th><th>Tipo</th><th>Classificação</th><th></th></tr></thead>
+            <tbody>{% for veiculo in veiculos %}<tr><td><strong>{{ veiculo.placa }}</strong></td><td>{{ veiculo.modelo }} · {{ veiculo.cor }}</td><td>{{ veiculo.responsavel.nome if veiculo.responsavel else "-" }}</td><td>{% if veiculo.institucional %}Institucional{% else %}Não institucional{% endif %}</td><td><form method="post" action="/veiculos/{{ veiculo.id }}/alternar-institucional"><button class="icon-button" type="submit">{% if veiculo.institucional %}Desmarcar{% else %}Marcar institucional{% endif %}</button></form></td><td><form method="post" action="/veiculos/{{ veiculo.id }}/excluir" onsubmit="return confirm('Excluir este veículo?')"><button class="icon-button" type="submit">Excluir</button></form></td></tr>{% else %}<tr><td colspan="6" class="empty">Nenhum veículo encontrado.</td></tr>{% endfor %}</tbody></table>
         </div>
     </div>
 </section>
