@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Portaria{% endblock %}</title>
+    <link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body>
+    <aside class="sidebar">
+        <div class="brand">
+            <span class="brand-mark">CP</span>
+            <div><strong>Controle de Portaria</strong><small>Acesso institucional</small></div>
+        </div>
+        <nav>
+            <a class="{{ 'active' if pagina == 'dashboard' }}" href="/">Painel</a>
+            <a class="{{ 'active' if pagina == 'pessoas' }}" href="/pessoas">Perfis de entrada</a>
+            <a class="{{ 'active' if pagina == 'veiculos' }}" href="/veiculos">Veículos</a>
+            <a class="{{ 'active' if pagina == 'autorizacoes' }}" href="/autorizacoes">Autorizações</a>
+            <a class="{{ 'active' if pagina == 'movimentacoes' }}" href="/movimentacoes">Movimentações</a>
+        </nav>
+        <div class="user-box">
+            <span class="avatar">{{ porteiro.nome[:1] }}</span>
+            <div><strong>{{ porteiro.nome }}</strong><small>Porteiro responsável</small></div>
+            <a href="/logout" title="Sair">Sair</a>
+        </div>
+    </aside>
+    <main class="content">
+        {% block content %}{% endblock %}
+    </main>
+    <script src="/static/js/app.js"></script>
+</body>
+</html>
